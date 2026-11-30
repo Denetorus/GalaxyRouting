@@ -9,10 +9,12 @@ GalaxyRouting выбирает один адаптер по точному ил�
 границы представления, команды установки и исполняемый пример определены в
 [ADR-001](docs/adr/ADR-001-GalaxyRouting.ru.md).
 
-Требования: PHP >=8.4 и denetorus/galaxy-result ^0.2.0.
+Требования: PHP >=8.4 и denetorus/galaxy-result ^0.3.0.
 Dev-зависимость: phpunit/phpunit ^13.4.
 
 ## Установка
+
+Требования и ADR описывают подготовку версии 0.2.0. Команда ниже устанавливает опубликованную версию 0.1.0, которая использует GalaxyResult ^0.2.0.
 
 Установите опубликованный пакет из [Packagist](https://packagist.org/packages/denetorus/galaxy-routing):
 

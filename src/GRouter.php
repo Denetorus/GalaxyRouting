@@ -20,8 +20,8 @@ final class GRouter
     public function dispatch(mixed $input): GResult
     {
 
-        $key = $this->parser->extractKey($input);
-        $targetId = $key === null ? null : $this->table->resolve($key);
+        $key = $this->parser->parseRouteKey($input);
+        $targetId = $key === null ? null : $this->table->resolveTargetId($key);
         if ($targetId === null) {
             throw new RouteNotFoundException('No matching route.');
         }

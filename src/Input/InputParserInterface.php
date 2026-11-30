@@ -5,5 +5,5 @@ namespace Galaxy\Routing\Input;
 
 interface InputParserInterface
 {
-    public function extractKey(mixed $input): ?array;
+    public function parseRouteKey(mixed $input): ?array;
 }

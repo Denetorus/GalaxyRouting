@@ -8,7 +8,7 @@
 
 GalaxyRouting — самостоятельная библиотека выбора и вызова одного адаптера по сегментному ключу.
 Composer-пакет: denetorus/galaxy-routing. Пространство имён: Galaxy\Routing.
-Runtime: PHP >=8.4 и denetorus/galaxy-result ^0.2.0. Dev-зависимость: phpunit/phpunit ^13.4.
+Runtime: PHP >=8.4 и denetorus/galaxy-result ^0.3.0. Dev-зависимость: phpunit/phpunit ^13.4.
 Лицензия: MIT, Copyright (c) 2026 Mylnikov Denis.
 
 Компонент предоставляет RouteTable, GRouter, интерфейсы InputParserInterface и AdapterInterface,
@@ -45,7 +45,7 @@ use Galaxy\Routing\Input\InputParserInterface;
 
 final class RouteTable {
     public function __construct(array $routes, array $targets);
-    public function resolve(array $key): ?string;
+    public function resolveTargetId(array $key): ?string;
     public function getAdapterClass(string $targetId): string;
     public function getAdapterOptions(string $targetId): array;
     public function getRoutes(): array;
@@ -59,11 +59,11 @@ final class GRouter {
 namespace Galaxy\Routing\Input;
 
 interface InputParserInterface {
-    public function extractKey(mixed $input): ?array;
+    public function parseRouteKey(mixed $input): ?array;
 }
 
 final class CliInputParser implements InputParserInterface {
-    public function extractKey(mixed $input): ?array;
+    public function parseRouteKey(mixed $input): ?array;
 }
 
 namespace Galaxy\Routing\Adapter;
@@ -143,8 +143,8 @@ PHP определяет совместимость конструктора с 
 3. Отсутствие результата.
 
 Префикс совпадает и с ключом той же длины. Порядок определений не влияет на выбор.
-resolve возвращает targetId либо null для некорректного массива ключа или отсутствия совпадения.
-Тип аргумента resolve — array; неправильный PHP-тип обрабатывается PHP.
+resolveTargetId возвращает targetId либо null для некорректного массива ключа или отсутствия совпадения.
+Тип аргумента resolveTargetId — array; неправильный PHP-тип обрабатывается PHP.
 
 getAdapterClass/getAdapterOptions возвращают данные зарегистрированной цели.
 Неизвестный targetId вызывает OutOfBoundsException.
@@ -168,7 +168,7 @@ options автоматически не включается в GResult или �
 
 Один dispatch выполняет следующие действия:
 
-1. Один раз вызывает parser->extractKey с исходным input.
+1. Один раз вызывает parser->parseRouteKey с исходным input.
 2. Находит цель через RouteTable.
 3. Получает выбранные adapter class и options.
 4. Создаёт только выбранный адаптер вызовом new $class($options).
@@ -245,7 +245,7 @@ routes — list полных записей kind/key/targetId/description с к�
 Полный effective snapshot получают именно автоматически добавленные внутренние цели.
 
 Каждый dispatch встроенного адаптера возвращает новый успешный GResult:
-errors=[], getCode()=0, getConsoleCode()=0.
+errors=[], getBusinessCode()=0, getConsoleCode()=0.
 Данные list:
 
 ~~~php
@@ -269,7 +269,7 @@ errors=[], getCode()=0, getConsoleCode()=0.
 
 AdapterInterface и GRouter возвращают Galaxy\Result\GResult.
 Данные, записи, их порядок, бизнес-код и consoleCode сохраняются без пересборки или копирования.
-Агрегаты getCode/getConsoleCode определяет первая текущая ошибка по контракту GalaxyResult.
+Агрегаты getBusinessCode/getConsoleCode определяет первая текущая ошибка по контракту GalaxyResult.
 
 Собственные контроллеры/действия приложения возвращают данные и диагностические записи,
 не выполняя непосредственный вывод. Адаптер передаёт их через GResult.

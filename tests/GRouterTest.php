@@ -34,7 +34,8 @@ final class GRouterTest extends TestCase
             public int $calls = 0;
             public function __construct(private readonly Closure $extract) {
             }
-            public function extractKey(mixed $input): ?array {
+
+            public function parseRouteKey(mixed $input): ?array {
                 ++$this->calls;
                 return ($this->extract)($input);
             }
@@ -108,7 +109,7 @@ final class GRouterTest extends TestCase
         $result = (new GResult())->replaceData(['payload' => [null, false, 0, ['b' => 2, 'a' => 1]]]);
         $result->addError(1001, 'First error.', consoleCode: 3);
         $result->addError(2002, 'Second error.', consoleCode: 8);
-        $snapshot = [$result->getAllData(), $result->getErrors(), $result->getCode(), $result->getConsoleCode()];
+        $snapshot = [$result->getAllData(), $result->getErrors(), $result->getBusinessCode(), $result->getConsoleCode()];
         $table = new RouteTable([$this->route('exact', ['x'], 'a')], [$this->target('a', ['result' => $result])]);
         foreach ([null, false, 0, $argv, $object] as $input) {
 
@@ -125,13 +126,13 @@ final class GRouterTest extends TestCase
                 [
                     $result->getAllData(),
                     $result->getErrors(),
-                    $result->getCode(),
+                    $result->getBusinessCode(),
                     $result->getConsoleCode()
                 ]
             );
 
         }
-        self::assertSame(1001, $result->getCode());
+        self::assertSame(1001, $result->getBusinessCode());
         self::assertSame(3, $result->getConsoleCode());
         self::assertSame([1001, 2002], array_column($result->getErrors(), 'code'));
         self::assertSame([3, 8], array_column($result->getErrors(), 'consoleCode'));
@@ -281,6 +282,7 @@ final class GRouterTest extends TestCase
         } catch (InvalidArgumentException) {
             self::assertSame([], GRProbe::$constructors);
         }
+
         foreach ([0, 1, 255, -1, 256] as $status) {
 
             GRProbe::$constructors = GRProbe::$dispatches = [];
@@ -300,7 +302,7 @@ final class GRouterTest extends TestCase
             } else {
                 $result = $router->dispatch(['cli']);
                 self::assertSame($status === 0, $result->isSuccess());
-                self::assertSame($status === 0 ? 0 : 1001, $result->getCode());
+                self::assertSame($status === 0 ? 0 : 1001, $result->getBusinessCode());
                 self::assertSame($status, $result->getConsoleCode());
             }
             self::assertSame(['a' => 1], GRProbe::$constructors);
@@ -322,12 +324,12 @@ final class GRouterTest extends TestCase
                 [['list'], ['list']], [['list', '--format=json', 'extra'], ['list']],
                 [['Help'], ['Help']], [['01'], ['01']], [['x', '', '--', '--help'], ['x']],
             ] as [$input, $expected]) {
-            self::assertSame($expected, $parser->extractKey($input));
+            self::assertSame($expected, $parser->parseRouteKey($input));
         }
         foreach ([null, false, 1, 'x', new \stdClass(), [1 => 'x'], ['key' => 'x'], [1],
                 ['x', null], [''], ['-x'], ['--', 'x'], ['--verbose', 'x'], ['--help', 'x'],
                 ['help', ''], ['help', '-x'], ['help', 'x:'], [':x'], ['x:'], ['x::y']] as $input) {
-            self::assertNull($parser->extractKey($input));
+            self::assertNull($parser->parseRouteKey($input));
         }
 
     }
@@ -391,6 +393,7 @@ class GRLocalMutation extends GRProbe
         parent::__construct($options);
     }
 }
+
 class GRNativeConstructorFault extends GRProbe
 {
 
@@ -407,6 +410,7 @@ class GRNativeConstructorFault extends GRProbe
     }
 
 }
+
 class GRInvalidReturn extends GRProbe
 {
     public function dispatch(mixed $input): GResult
@@ -415,6 +419,7 @@ class GRInvalidReturn extends GRProbe
         return null;
     }
 }
+
 class GRCliStatus extends GRProbe
 {
 
@@ -434,6 +439,7 @@ class GRCliStatus extends GRProbe
     }
 
 }
+
 class GRStripPrefix extends GRProbe
 {
 

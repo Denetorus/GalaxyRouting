@@ -4,6 +4,7 @@ declare(strict_types=1);
 if (count($argv) !== 3) {
     throw new RuntimeException('Usage: create-consumer.php <empty-consumer-root> <package-root>');
 }
+
 $consumer = realpath($argv[1]);
 $package = realpath($argv[2]);
 if ($consumer === false || $package === false || !is_file($package . '/composer.json')) {
@@ -12,6 +13,7 @@ if ($consumer === false || $package === false || !is_file($package . '/composer.
 if (file_exists($consumer . '/composer.json')) {
     throw new RuntimeException('Consumer manifest already exists.');
 }
+
 $manifest = [
     'name' => 'galaxy-routing-check/consumer',
     'license' => 'proprietary',

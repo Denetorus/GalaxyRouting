@@ -44,18 +44,18 @@ final class RouteTableTest extends TestCase
         foreach ([$routes, array_reverse($routes)] as $ordered) {
 
             $table = new RouteTable($ordered, $this->targets());
-            self::assertSame('a', $table->resolve(['x']));
-            self::assertSame('c', $table->resolve(['x', 'y']));
-            self::assertSame('b', $table->resolve(['x', 'y', 'z']));
-            self::assertSame('a', $table->resolve(['other']));
-            self::assertNull($table->resolve(['xy']));
+            self::assertSame('a', $table->resolveTargetId(['x']));
+            self::assertSame('c', $table->resolveTargetId(['x', 'y']));
+            self::assertSame('b', $table->resolveTargetId(['x', 'y', 'z']));
+            self::assertSame('a', $table->resolveTargetId(['other']));
+            self::assertNull($table->resolveTargetId(['xy']));
 
         }
         $table = new RouteTable([$this->route('prefix', ['x', 'y'], 'b')], $this->targets());
-        self::assertSame('b', $table->resolve(['x', 'y']));
-        self::assertNull((new RouteTable([], []))->resolve(['x']));
-        self::assertSame('@galaxy-routing/list', (new RouteTable([], []))->resolve(['list']));
-        self::assertNull((new RouteTable([], $this->targets()))->resolve(['x']));
+        self::assertSame('b', $table->resolveTargetId(['x', 'y']));
+        self::assertNull((new RouteTable([], []))->resolveTargetId(['x']));
+        self::assertSame('@galaxy-routing/list', (new RouteTable([], []))->resolveTargetId(['list']));
+        self::assertNull((new RouteTable([], $this->targets()))->resolveTargetId(['x']));
 
     }
 
@@ -70,19 +70,20 @@ final class RouteTableTest extends TestCase
             $routes[] = $this->route('exact', $key, $id);
             $targets[] = ['targetId' => $id, 'adapter' => RTAdapter::class];
         }
+
         $table = new RouteTable($routes, $targets);
         foreach ($keys as $index => $key) {
-            self::assertSame((string) $index, $table->resolve($key));
+            self::assertSame((string) $index, $table->resolveTargetId($key));
         }
         foreach ([['List'], ['ä'], ['a', 'B'], ['a:b ']] as $key) {
-            self::assertNull($table->resolve($key));
+            self::assertNull($table->resolveTargetId($key));
         }
         $table = new RouteTable([
                 $this->route('exact', ['one'], '1'),
                 $this->route('exact', ['zero-one'], '01'),
             ], $this->targets());
-        self::assertSame('1', $table->resolve(['one']));
-        self::assertSame('01', $table->resolve(['zero-one']));
+        self::assertSame('1', $table->resolveTargetId(['one']));
+        self::assertSame('01', $table->resolveTargetId(['zero-one']));
         self::assertSame(['id' => '1'], $table->getAdapterOptions('1'));
         self::assertSame(['id' => '01'], $table->getAdapterOptions('01'));
 
@@ -92,7 +93,7 @@ final class RouteTableTest extends TestCase
     {
         $table = new RouteTable([$this->route('prefix', ['x'])], $this->targets());
         foreach ([[], [1 => 'x'], ['x' => 'x'], [''], ['x', ''], [1], [null], [false], [[]], ['x', new \stdClass()]] as $key) {
-            self::assertNull($table->resolve($key));
+            self::assertNull($table->resolveTargetId($key));
         }
     }
 
@@ -118,6 +119,7 @@ final class RouteTableTest extends TestCase
         foreach ($badRoutes as $routes) {
             $this->assertInvalid($routes, $this->targets());
         }
+
         $target = ['targetId' => 'a', 'factory' => static fn () => null];
         foreach ([
                 ['named' => $target], [1 => $target], [null], [[]],
@@ -157,7 +159,7 @@ final class RouteTableTest extends TestCase
                 ['targetId' => 'a', 'adapter' => RTAdapter::class, 'options' => ['callback' => $callback]],
                 ['targetId' => 'unused', 'adapter' => RTInherited::class],
             ]);
-        self::assertSame('a', $table->resolve(['x']));
+        self::assertSame('a', $table->resolveTargetId(['x']));
         self::assertSame(RTAdapter::class, $table->getAdapterClass('a'));
         self::assertSame($callback, $table->getAdapterOptions('a')['callback']);
         self::assertSame([], $table->getAdapterOptions('unused'));
@@ -198,9 +200,9 @@ final class RouteTableTest extends TestCase
         $class = RTInherited::class;
         $options['nested']['value'] = 'source change';
         $route = $target = $routes = $targets = [];
-        self::assertSame('a', $table->resolve(['x']));
-        self::assertNull($table->resolve(['x', 'extra']));
-        self::assertNull($table->resolve(['changed']));
+        self::assertSame('a', $table->resolveTargetId(['x']));
+        self::assertNull($table->resolveTargetId(['x', 'extra']));
+        self::assertNull($table->resolveTargetId(['changed']));
         self::assertSame(RTAdapter::class, $table->getAdapterClass('a'));
         self::assertSame(['nested' => ['value' => 'original']], $table->getAdapterOptions('a'));
         $returned = $table->getRoutes();
@@ -224,10 +226,12 @@ final class RouteTableTest extends TestCase
         foreach (['', 1, null, false, []] as $id) {
             $bad[] = [array_replace($valid, ['targetId' => $id])];
         }
+
         foreach (['', 1, null, [], new \stdClass(), 'MissingGf0022Adapter', \stdClass::class,
                 RTInterface::class, RTAbstract::class, RTTrait::class, RTEnum::class, RTPrivate::class] as $class) {
             $bad[] = [array_replace($valid, ['adapter' => $class])];
         }
+
         foreach ([null, 1, 'options', false, new \stdClass()] as $options) {
             $bad[] = [$valid + ['options' => $options]];
         }
@@ -288,6 +292,7 @@ final class RouteTableTest extends TestCase
         } finally {
             spl_autoload_unregister($loader);
         }
+
         $failure = new \RuntimeException('Autoloader fixture');
         $missing = __NAMESPACE__ . '\\RTThrowingAutoload';
         $thrower = static function (string $class) use ($missing, $failure): void {
@@ -359,6 +364,7 @@ final class RouteTableTest extends TestCase
         } finally {
             fclose($resource);
         }
+
         $recursive = [];
         $recursive['self'] = &$recursive;
         $table = new RouteTable([], [['targetId' => 'cycle', 'adapter' => RTAdapter::class, 'options' => $recursive]]);
@@ -433,6 +439,7 @@ class RTAdapter implements AdapterInterface
 
 class RTInherited extends RTAdapter {
 }
+
 class RTVariance extends RTAdapter
 {
 
@@ -445,6 +452,7 @@ class RTVariance extends RTAdapter
     }
 
 }
+
 class RTMutation extends RTAdapter
 {
     public function __construct(array $options = [])
@@ -453,15 +461,20 @@ class RTMutation extends RTAdapter
         parent::__construct($options);
     }
 }
+
 interface RTInterface extends AdapterInterface {
 }
+
 abstract class RTAbstract extends RTAdapter {
 }
+
 trait RTTrait {
 }
+
 enum RTEnum {
     case Entry;
 }
+
 class RTPrivate {
     private function __construct() {
     }

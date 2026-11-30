@@ -8,7 +8,7 @@
 
 GalaxyRouting is an independent library that selects and invokes one adapter using a segment key.
 Composer package: denetorus/galaxy-routing. Namespace: Galaxy\Routing.
-Runtime requirements: PHP >=8.4 and denetorus/galaxy-result ^0.2.0.
+Runtime requirements: PHP >=8.4 and denetorus/galaxy-result ^0.3.0.
 Development dependency: phpunit/phpunit ^13.4. License: MIT, Copyright (c) 2026 Mylnikov Denis.
 
 The component provides RouteTable, GRouter, InputParserInterface, AdapterInterface, CliInputParser,
@@ -42,7 +42,7 @@ use Galaxy\Routing\Input\InputParserInterface;
 
 final class RouteTable {
     public function __construct(array $routes, array $targets);
-    public function resolve(array $key): ?string;
+    public function resolveTargetId(array $key): ?string;
     public function getAdapterClass(string $targetId): string;
     public function getAdapterOptions(string $targetId): array;
     public function getRoutes(): array;
@@ -56,11 +56,11 @@ final class GRouter {
 namespace Galaxy\Routing\Input;
 
 interface InputParserInterface {
-    public function extractKey(mixed $input): ?array;
+    public function parseRouteKey(mixed $input): ?array;
 }
 
 final class CliInputParser implements InputParserInterface {
-    public function extractKey(mixed $input): ?array;
+    public function parseRouteKey(mixed $input): ?array;
 }
 
 namespace Galaxy\Routing\Adapter;
@@ -117,7 +117,7 @@ There is no trimming, decoding, case folding, coercion or implicit segment split
 
 An exact match wins; otherwise the longest matching whole-segment prefix wins.
 A prefix may equal the entire key. Configuration order does not affect selection.
-resolve returns a target ID or null for an invalid array key or no match.
+resolveTargetId returns a target ID or null for an invalid array key or no match.
 A non-array argument is subject to PHP's array parameter type.
 
 getAdapterClass/getAdapterOptions expose registered target data.
@@ -197,7 +197,7 @@ Command-specific help goes to the command adapter; HelpAdapter provides the gene
 ## 9. Results and presentation
 
 AdapterInterface/GRouter return Galaxy\Result\GResult without rebuilding, cloning, reordering entries or changing codes/data.
-The first current error determines getCode/getConsoleCode according to GalaxyResult.
+The first current error determines getBusinessCode/getConsoleCode according to GalaxyResult.
 
 Application controllers/actions return data and diagnostics instead of printing directly.
 Adapters expose them through GResult; the application's presenter formats content without command-name branching.

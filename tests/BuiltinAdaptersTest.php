@@ -55,8 +55,8 @@ final class BuiltinAdaptersTest extends TestCase
     {
 
         $table = new RouteTable([], []);
-        self::assertSame('@galaxy-routing/list', $table->resolve(['list']));
-        self::assertSame('@galaxy-routing/help', $table->resolve(['help']));
+        self::assertSame('@galaxy-routing/list', $table->resolveTargetId(['list']));
+        self::assertSame('@galaxy-routing/help', $table->resolveTargetId(['help']));
         self::assertSame($this->builtins(), $table->getRoutes());
         $router = new GRouter($table, new CliInputParser());
         foreach ([[], ['list'], ['list', '--format=json', '', '--']] as $input) {
@@ -68,7 +68,7 @@ final class BuiltinAdaptersTest extends TestCase
                     'routes' => $this->builtins(),
                 ], $router->dispatch($input)->getAllData());
         }
-        self::assertNull($table->resolve(['unknown']));
+        self::assertNull($table->resolveTargetId(['unknown']));
         foreach (['list' => ListAdapter::class, 'help' => HelpAdapter::class] as $name => $class) {
             self::assertSame($class, $table->getAdapterClass('@galaxy-routing/' . $name));
             $options = $table->getAdapterOptions('@galaxy-routing/' . $name);
@@ -91,6 +91,7 @@ final class BuiltinAdaptersTest extends TestCase
             foreach ($overrides as $name) {
                 $routes[] = $this->route('exact', [$name]) + ['description' => 'Own ' . $name];
             }
+
             $table = new RouteTable($routes, [$this->target()]);
             $expected = array_map(static fn (array $row): array => $row + ['description' => ''], $routes);
             foreach ($this->builtins() as $row) {
@@ -103,7 +104,7 @@ final class BuiltinAdaptersTest extends TestCase
 
                 if (in_array($name, $overrides, true)) {
 
-                    self::assertSame('engine', $table->resolve([$name]));
+                    self::assertSame('engine', $table->resolveTargetId([$name]));
                     foreach (['getAdapterClass', 'getAdapterOptions'] as $method) {
 
                         try {
@@ -142,9 +143,11 @@ final class BuiltinAdaptersTest extends TestCase
                 ], [$this->target(), ['targetId' => $reserved, 'adapter' => BIProbe::class]]);
 
         }
+
         foreach ([null, 1, false, [], new \stdClass()] as $description) {
             $this->invalid([$this->route('exact', ['x']) + ['description' => $description]], [$this->target()]);
         }
+
         foreach (['list', 'help'] as $name) {
             $row = $this->route('exact', [$name]);
             $this->invalid([$row, $row], [$this->target()]);
@@ -155,7 +158,7 @@ final class BuiltinAdaptersTest extends TestCase
         $table = new RouteTable([$this->route('exact', ['x'], '@other')], [
                 ['targetId' => '@other', 'adapter' => BIProbe::class],
             ]);
-        self::assertSame('@other', $table->resolve(['x']));
+        self::assertSame('@other', $table->resolveTargetId(['x']));
 
     }
 
@@ -269,6 +272,7 @@ final class BuiltinAdaptersTest extends TestCase
         foreach ([[], [''], [1], [1 => 'x'], 'x'] as $key) {
             $invalidRows[] = [array_replace($valid, ['key' => $key])];
         }
+
         foreach ([ListAdapter::class, HelpAdapter::class] as $class) {
 
             $badOptions = [['extra' => true], [$valid], ['routes' => null], ['routes' => false], ['routes' => 'metadata']];
@@ -285,6 +289,7 @@ final class BuiltinAdaptersTest extends TestCase
                 }
 
             }
+
             $adapter = new $class(['routes' => $this->builtins()]);
             $this->expectOutputString('');
             foreach ([null, false, 0, ['list', '--flag'], (object) ['method' => 'POST', 'body' => 'unchanged']] as $input) {
@@ -318,7 +323,7 @@ final class BuiltinAdaptersTest extends TestCase
                 self::assertSame($expected, $result->getAllData());
                 self::assertTrue($result->isSuccess());
                 self::assertSame([], $result->getErrors());
-                self::assertSame(0, $result->getCode());
+                self::assertSame(0, $result->getBusinessCode());
                 self::assertSame(0, $result->getConsoleCode());
             }
             $first->setData('routes', []);
@@ -328,7 +333,7 @@ final class BuiltinAdaptersTest extends TestCase
             self::assertSame($expected, $third->getAllData());
             self::assertTrue($third->isSuccess());
             self::assertSame([], $third->getErrors());
-            self::assertSame(0, $third->getCode());
+            self::assertSame(0, $third->getBusinessCode());
             self::assertSame(0, $third->getConsoleCode());
 
         }
@@ -345,7 +350,7 @@ final class BuiltinAdaptersTest extends TestCase
         $table = new RouteTable([$this->route('exact', ['help'])], [$this->target(['state' => $state])]);
         $parser = new class implements InputParserInterface {
             public int $calls = 0;
-            public function extractKey(mixed $input): ?array {
+            public function parseRouteKey(mixed $input): ?array {
                 ++$this->calls;
                 return ['help'];
             }
@@ -372,11 +377,12 @@ final class BuiltinAdaptersTest extends TestCase
                 [['list', 'extra', '', '--'], ['list']],
                 [['help', 'salary:calculate'], ['salary', 'calculate']],
                 [['salary:calculate', '--help'], ['salary', 'calculate']]] as [$input, $expected]) {
-            self::assertSame($expected, $parser->extractKey($input));
+            self::assertSame($expected, $parser->parseRouteKey($input));
         }
         foreach ([['--help', 'x'], ['help', ''], ['help', '-x'], ['x::y'], ['help', null]] as $input) {
-            self::assertNull($parser->extractKey($input));
+            self::assertNull($parser->parseRouteKey($input));
         }
+
         $result = new GResult();
         $result->addError(1001, 'Command failed.', consoleCode: 7);
         $state = (object) ['result' => $result, 'failure' => null, 'inputs' => []];

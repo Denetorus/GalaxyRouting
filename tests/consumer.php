@@ -4,6 +4,7 @@ declare(strict_types=1);
 if (count($argv) !== 2 || !is_file($argv[1] . '/vendor/autoload.php')) {
     throw new RuntimeException('Supply the installed consumer root.');
 }
+
 $consumer = realpath($argv[1]);
 require $consumer . '/vendor/autoload.php';
 
@@ -94,7 +95,7 @@ $router = new GRouter($table, new CliInputParser());
 ensure(ConsumerAdapter::$created === 0, 'Adapters constructed during registration.');
 $actual = $router->dispatch(['demo', '--flag']);
 ensure($actual === $expected, 'Result identity changed.');
-ensure($actual->getCode() === 1001 && $actual->getConsoleCode() === 3, 'Codes changed.');
+ensure($actual->getBusinessCode() === 1001 && $actual->getConsoleCode() === 3, 'Codes changed.');
 ensure(ConsumerAdapter::$created === 1, 'Unselected adapter constructed.');
 $router->dispatch(['demo']);
 ensure(ConsumerAdapter::$created === 2, 'Adapter was cached.');

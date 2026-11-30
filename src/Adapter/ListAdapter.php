@@ -17,10 +17,12 @@ final class ListAdapter implements AdapterInterface
             || (array_key_exists('routes', $options) && !is_array($options['routes']))) {
             throw new \InvalidArgumentException('Invalid built-in adapter options.');
         }
+
         $routes = $options['routes'] ?? [];
         if (!array_is_list($routes)) {
             throw new \InvalidArgumentException('Route metadata must be a list.');
         }
+
         $snapshot = [];
         foreach ($routes as $route) {
 
@@ -32,13 +34,16 @@ final class ListAdapter implements AdapterInterface
                 || !is_string($route['description'])) {
                 throw new \InvalidArgumentException('Invalid route metadata.');
             }
+
             $key = [];
             foreach ($route['key'] as $segment) {
                 if (!is_string($segment) || $segment === '') {
                     throw new \InvalidArgumentException('Invalid metadata key.');
                 }
+
                 $key[] = $segment;
             }
+
             $snapshot[] = [
                 'kind' => $route['kind'],
                 'key' => $key,
@@ -47,6 +52,7 @@ final class ListAdapter implements AdapterInterface
             ];
 
         }
+
         $this->routes = $snapshot;
 
     }

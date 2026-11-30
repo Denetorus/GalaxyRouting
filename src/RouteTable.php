@@ -28,13 +28,14 @@ final class RouteTable
         $registry = [];
         foreach ($targets as $target) {
 
-            if (!self::hasFields($target, ['targetId', 'adapter'], ['options'])
+            if (!self::hasExpectedFields($target, ['targetId', 'adapter'], ['options'])
                 || !is_string($target['targetId']) || $target['targetId'] === ''
                 || !is_string($target['adapter']) || $target['adapter'] === ''
                 || (array_key_exists('options', $target) && !is_array($target['options']))
                 || in_array($target['targetId'], ['@galaxy-routing/list', '@galaxy-routing/help'], true)) {
                 throw new InvalidArgumentException('Invalid target definition.');
             }
+
             // A fixed nonnumeric prefix preserves numeric-string ID distinctions.
             $index = 'id:' . $target['targetId'];
             if (array_key_exists($index, $registry)) {
@@ -52,19 +53,21 @@ final class RouteTable
         $seen = [];
         foreach ($routes as $route) {
 
-            if (!self::hasFields($route, ['kind', 'key', 'targetId'], ['description'])
+            if (!self::hasExpectedFields($route, ['kind', 'key', 'targetId'], ['description'])
                 || !in_array($route['kind'], ['exact', 'prefix'], true)
-                || !is_array($route['key']) || !self::validKey($route['key'])
+                || !is_array($route['key']) || !self::isValidRouteKey($route['key'])
                 || !is_string($route['targetId']) || $route['targetId'] === ''
                 || !array_key_exists('id:' . $route['targetId'], $registry)
                 || in_array($route['targetId'], ['@galaxy-routing/list', '@galaxy-routing/help'], true)
                 || (array_key_exists('description', $route) && !is_string($route['description']))) {
                 throw new InvalidArgumentException('Invalid route definition or unknown target.');
             }
+
             $key = [];
             foreach ($route['key'] as $segment) {
                 $key[] = $segment;
             }
+
             $identity = $route['kind'] . serialize($key);
             if (isset($seen[$identity])) {
                 throw new InvalidArgumentException('Duplicate route key within kind.');
@@ -105,6 +108,7 @@ final class RouteTable
             if (!class_exists($class)) {
                 throw new InvalidArgumentException('Adapter class does not exist.');
             }
+
             $metadata = new ReflectionClass($class);
             if (!$metadata->isInstantiable() || !$metadata->implementsInterface(AdapterInterface::class)) {
                 throw new InvalidArgumentException(
@@ -113,6 +117,7 @@ final class RouteTable
             }
 
         }
+
         $this->routes = $snapshot;
         $this->targets = $registry;
 
@@ -124,12 +129,13 @@ final class RouteTable
         return $this->routes;
     }
 
-    public function resolve(array $key): ?string
+    public function resolveTargetId(array $key): ?string
     {
 
-        if (!self::validKey($key)) {
+        if (!self::isValidRouteKey($key)) {
             return null;
         }
+
         $selected = null;
         $longest = 0;
         foreach ($this->routes as $route) {
@@ -140,6 +146,7 @@ final class RouteTable
                 }
                 continue;
             }
+
             $length = count($route['key']);
             if ($length > $longest && array_slice($key, 0, $length) === $route['key']) {
                 $selected = $route['targetId'];
@@ -170,7 +177,7 @@ final class RouteTable
         return $this->targets[$index]['options'];
     }
 
-    private static function validKey(array $key): bool
+    private static function isValidRouteKey(array $key): bool
     {
 
         if ($key === [] || !array_is_list($key)) {
@@ -185,7 +192,7 @@ final class RouteTable
 
     }
 
-    private static function hasFields(mixed $record, array $fields, array $optional = []): bool
+    private static function hasExpectedFields(mixed $record, array $fields, array $optional = []): bool
     {
         return is_array($record)
         && array_diff($fields, array_keys($record)) === []
