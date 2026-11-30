@@ -14,12 +14,10 @@ Development dependency: phpunit/phpunit ^13.4.
 
 ## Installation
 
-The requirements and ADR describe the upcoming 0.2.0 version. The command below installs the published 0.1.0 version, which uses GalaxyResult ^0.2.0.
-
 Install the published package from [Packagist](https://packagist.org/packages/denetorus/galaxy-routing):
 
 ```bash
-composer require denetorus/galaxy-routing:0.1.0
+composer require denetorus/galaxy-routing:0.2.0
 ```
 
 Composer also installs the required GalaxyResult dependency. No custom repository configuration is needed.

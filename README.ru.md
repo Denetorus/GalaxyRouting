@@ -14,12 +14,10 @@ Dev-зависимость: phpunit/phpunit ^13.4.
 
 ## Установка
 
-Требования и ADR описывают подготовку версии 0.2.0. Команда ниже устанавливает опубликованную версию 0.1.0, которая использует GalaxyResult ^0.2.0.
-
 Установите опубликованный пакет из [Packagist](https://packagist.org/packages/denetorus/galaxy-routing):
 
 ```bash
-composer require denetorus/galaxy-routing:0.1.0
+composer require denetorus/galaxy-routing:0.2.0
 ```
 
 Composer также установит необходимую зависимость GalaxyResult. Дополнительная настройка репозиториев не нужна.
